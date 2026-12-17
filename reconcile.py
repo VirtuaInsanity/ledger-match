@@ -25,7 +25,11 @@ def load(db, stream):
             for row in reader:
                 if None in row or not row["entry_id"].strip() or row["reverses"] is None:
                     raise ValueError(f"bad row {reader.line_num}")
-                copy.write_row((row["entry_id"].strip(), int(row["cents"]), row["reverses"].strip() or None))
+                try:
+                    cents = int(row["cents"])
+                except ValueError as exc:
+                    raise ValueError(f"bad row {reader.line_num}: cents must be an integer") from exc
+                copy.write_row((row["entry_id"].strip(), cents, row["reverses"].strip() or None))
                 count += 1
 
         # Добавляем все строки одним оператором: отмена может идти раньше исходной записи.

@@ -34,10 +34,16 @@ def test_replay(db):
     }
 
 
-@pytest.mark.parametrize("rows", ["A,3,\nA,5,", "A,4,\nR,-3,A", "A,4,\nB,bad,"])
+@pytest.mark.parametrize("rows", ["A,3,\nA,5,", "A,4,\nR,-3,A"])
 def test_atomic_failure(db, rows):
     with pytest.raises(ValueError):
         load(db, batch(rows))
+    assert db.execute("SELECT count(*) FROM bank").fetchone()[0] == 0
+
+
+def test_bad_amount_reports_csv_line_and_rolls_back(db):
+    with pytest.raises(ValueError, match=r"^bad row 3: cents must be an integer$"):
+        load(db, batch("A,250,\nB,bad,"))
     assert db.execute("SELECT count(*) FROM bank").fetchone()[0] == 0
 
 
